@@ -28,15 +28,33 @@ Aplikasi manajemen task sederhana yang terdiri dari frontend Next.js, backend Go
 
 - Go 1.27.3 ke atas
 - Node.js dan npm
-- Docker Desktop / Docker Engine dengan Docker Compose
+- PostgreSQL, lewat Docker atau yang sudah terpasang di komputer
 
-### 1. Jalankan PostgreSQL
+### 1. Siapkan PostgreSQL
 
-Dari folder utama proyek:
+Pilih salah satu.
+
+**Opsi A: dengan Docker.** Dari folder utama proyek:
 
 ```bash
 docker compose up -d
 ```
+
+Database `task_management` dibuat otomatis, dan `DATABASE_URL` di `.env.example` sudah sesuai.
+
+**Opsi B: tanpa Docker.** Gunakan PostgreSQL yang sudah terpasang, lalu buat database lewat pgAdmin atau perintah berikut:
+
+```bash
+psql -U postgres -c "CREATE DATABASE task_management;"
+```
+
+Setelah membuat `backend/.env` pada langkah 2, sesuaikan user, password, dan port pada `DATABASE_URL`:
+
+```
+DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/task_management?sslmode=disable
+```
+
+Opsi B juga bisa dipakai jika port `5432` sudah digunakan oleh PostgreSQL lain.
 
 ### 2. Siapkan File Environment
 
@@ -56,7 +74,7 @@ cp frontend/.env.example frontend/.env.local
 
 Buka `backend/.env` lalu ganti `JWT_SECRET` dengan teks acak yang aman. `GEMINI_API_KEY` boleh dikosongkan jika belum ingin mencoba fitur chatbot.
 
-### 3. Jalankan Seed User Awal
+### 3. Isi Data Awal
 
 Masuk ke folder `backend` lalu jalankan:
 
@@ -65,7 +83,7 @@ cd backend
 go run ./cmd/seed
 ```
 
-Perintah ini membuat tabel `users` dan `tasks` lewat AutoMigrate serta mengisi 3 user demo. Aman dijalankan berulang kali tanpa membuat user ganda.
+Perintah ini membuat tabel `users` dan `tasks` lewat AutoMigrate serta mengisi 3 user demo dan 5 contoh task. Aman dijalankan berulang kali tanpa membuat data ganda.
 
 ### 4. Jalankan Backend
 
