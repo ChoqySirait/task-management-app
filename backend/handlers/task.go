@@ -83,41 +83,47 @@ func normalizeDescription(desc *string) *string {
 	return &trimmed
 }
 
-func (h *TaskHandler) validateTaskInput(req taskRequest, allowDefaultStatus bool) (string, *string, string, time.Time, models.User, int, string) {
+// buildTask memvalidasi input lalu mengubahnya menjadi models.Task.
+// Jika input tidak valid, status HTTP dan pesan error ikut dikembalikan.
+func (h *TaskHandler) buildTask(req taskRequest) (models.Task, int, string) {
 	title := strings.TrimSpace(req.Title)
 	if title == "" {
-		return "", nil, "", time.Time{}, models.User{}, http.StatusBadRequest, "Judul task wajib diisi"
+		return models.Task{}, http.StatusBadRequest, "Judul task wajib diisi"
 	}
 	if utf8.RuneCountInString(title) > 150 {
-		return "", nil, "", time.Time{}, models.User{}, http.StatusBadRequest, "Judul task maksimal 150 karakter"
+		return models.Task{}, http.StatusBadRequest, "Judul task maksimal 150 karakter"
 	}
 
 	status := strings.TrimSpace(req.Status)
-	if status == "" && allowDefaultStatus {
-		status = models.StatusTodo
-	}
 	if !models.IsValidStatus(status) {
-		return "", nil, "", time.Time{}, models.User{}, http.StatusBadRequest, "Status harus salah satu dari: todo, in_progress, done"
+		return models.Task{}, http.StatusBadRequest, "Status harus salah satu dari: todo, in_progress, done"
 	}
 
 	deadline, err := time.Parse("2006-01-02", strings.TrimSpace(req.Deadline))
 	if err != nil {
-		return "", nil, "", time.Time{}, models.User{}, http.StatusBadRequest, "Format deadline harus YYYY-MM-DD"
+		return models.Task{}, http.StatusBadRequest, "Format deadline harus YYYY-MM-DD"
 	}
 
 	if req.AssigneeID == 0 {
-		return "", nil, "", time.Time{}, models.User{}, http.StatusBadRequest, "Assignee wajib dipilih"
+		return models.Task{}, http.StatusBadRequest, "Assignee wajib dipilih"
 	}
 
 	var assignee models.User
 	if err := h.DB.First(&assignee, req.AssigneeID).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return "", nil, "", time.Time{}, models.User{}, http.StatusBadRequest, "Assignee tidak ditemukan"
+			return models.Task{}, http.StatusBadRequest, "Assignee tidak ditemukan"
 		}
-		return "", nil, "", time.Time{}, models.User{}, http.StatusInternalServerError, "Gagal memeriksa data assignee"
+		return models.Task{}, http.StatusInternalServerError, "Gagal memeriksa data assignee"
 	}
 
-	return title, normalizeDescription(req.Description), status, deadline, assignee, 0, ""
+	return models.Task{
+		Title:       title,
+		Description: normalizeDescription(req.Description),
+		Status:      status,
+		Deadline:    deadline,
+		AssigneeID:  assignee.ID,
+		Assignee:    assignee,
+	}, 0, ""
 }
 
 func (h *TaskHandler) List(c *gin.Context) {
@@ -172,7 +178,11 @@ func (h *TaskHandler) Create(c *gin.Context) {
 		return
 	}
 
-	title, description, status, deadline, assignee, statusCode, errMsg := h.validateTaskInput(req, true)
+	if strings.TrimSpace(req.Status) == "" {
+		req.Status = models.StatusTodo
+	}
+
+	task, statusCode, errMsg := h.buildTask(req)
 	if errMsg != "" {
 		c.JSON(statusCode, gin.H{
 			"message": errMsg,
@@ -180,22 +190,13 @@ func (h *TaskHandler) Create(c *gin.Context) {
 		return
 	}
 
-	task := models.Task{
-		Title:       title,
-		Description: description,
-		Status:      status,
-		Deadline:    deadline,
-		AssigneeID:  assignee.ID,
-	}
-
-	if err := h.DB.Create(&task).Error; err != nil {
+	if err := h.DB.Omit("Assignee").Create(&task).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"message": "Gagal membuat task",
 		})
 		return
 	}
 
-	task.Assignee = assignee
 	c.JSON(http.StatusCreated, toTaskResponse(task))
 }
 
@@ -230,7 +231,7 @@ func (h *TaskHandler) Update(c *gin.Context) {
 		return
 	}
 
-	title, description, status, deadline, assignee, statusCode, errMsg := h.validateTaskInput(req, false)
+	task, statusCode, errMsg := h.buildTask(req)
 	if errMsg != "" {
 		c.JSON(statusCode, gin.H{
 			"message": errMsg,
@@ -239,11 +240,11 @@ func (h *TaskHandler) Update(c *gin.Context) {
 	}
 
 	updates := map[string]any{
-		"title":       title,
-		"description": description,
-		"status":      status,
-		"deadline":    deadline,
-		"assignee_id": assignee.ID,
+		"title":       task.Title,
+		"description": task.Description,
+		"status":      task.Status,
+		"deadline":    task.Deadline,
+		"assignee_id": task.AssigneeID,
 		"updated_at":  time.Now(),
 	}
 
