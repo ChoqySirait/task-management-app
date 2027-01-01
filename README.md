@@ -150,10 +150,4 @@ Endpoint selain `/health` dan `/auth/login` wajib menyertakan header `Authorizat
 
 ## Penggunaan AI
 
-Pengerjaan proyek ini dibantu oleh asisten AI pada bagian berikut:
-- Pembuatan ERD (`erd.png`)
-- Pembuatan struktur dan kode backend Golang (konfigurasi, model GORM, seed, middleware JWT, handler auth/user/task, dan routing)
-- Pembuatan koleksi Postman `docs/postman_collection.json`
-- Pembuatan halaman dan komponen frontend Next.js (`/login`, `/tasks`, `TaskForm`, `ChatPanel`, dan helper `lib/api.ts`)
-- Implementasi integrasi chatbot Gemini dengan function calling (`backend/chatbot/` dan `backend/handlers/chat.go`)
-- Penyusunan draf dokumentasi `README.md`
+Kode, ERD, dan dokumentasi proyek ini dibuat dengan bantuan asisten AI. Saya menentukan stack yang digunakan serta menjalankan dan mencoba aplikasinya secara lokal, termasuk chatbot.
