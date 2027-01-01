@@ -39,6 +39,10 @@ func (s *Service) Ask(ctx context.Context, message string) (string, error) {
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{
 		APIKey:  s.APIKey,
 		Backend: genai.BackendGeminiAPI,
+		// Coba ulang otomatis, maksimal 4 kali, jika server Gemini sedang sibuk.
+		HTTPOptions: genai.HTTPOptions{
+			RetryOptions: &genai.HTTPRetryOptions{Attempts: genai.Ptr[int32](4)},
+		},
 	})
 	if err != nil {
 		return "", err
@@ -53,9 +57,11 @@ func (s *Service) Ask(ctx context.Context, message string) (string, error) {
 		"Kamu adalah asisten aplikasi Task Management. "+
 			"Tanggal hari ini (zona waktu Asia/Jakarta) adalah %s. "+
 			"Aturan status: 'belum selesai' berarti status 'todo' dan 'in_progress'; 'sudah selesai' berarti status 'done'. "+
-			"Selalu panggil fungsi get_tasks atau count_tasks untuk membaca data task sebelum menjawab. "+
+			"Untuk pertanyaan tentang task, selalu panggil fungsi get_tasks atau count_tasks sebelum menjawab. "+
+			"Sapaan boleh langsung dijawab tanpa memanggil fungsi. "+
 			"Jangan pernah menulis SQL atau mengarang data. "+
 			"Jawab hanya berdasarkan hasil fungsi dalam bahasa Indonesia yang singkat dan jelas. "+
+			"Tulis jawaban sebagai teks biasa tanpa format Markdown seperti tanda bintang. "+
 			"Jika data yang dicari tidak ada, katakan dengan jelas bahwa datanya tidak ada.",
 		today,
 	)
