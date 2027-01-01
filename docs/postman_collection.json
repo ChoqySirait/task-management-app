@@ -1097,6 +1097,53 @@
           },
           "response": [
             {
+              "name": "200 Berhasil",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Berapa jumlah task yang sudah selesai?\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/chat",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat"
+                  ]
+                },
+                "description": "Mengirim pertanyaan seputar data task ke chatbot Gemini. Wajib menyertakan token JWT."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"reply\": \"Jumlah task yang sudah selesai adalah 2.\"\n}"
+            },
+            {
               "name": "503 API key belum diisi",
               "originalRequest": {
                 "auth": {
